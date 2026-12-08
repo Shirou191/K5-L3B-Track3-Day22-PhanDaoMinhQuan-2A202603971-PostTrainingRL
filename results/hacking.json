@@ -1,0 +1,1 @@
+{"fpr": {"strict": 0.0, "weak": 0.625}, "inflation_by_family": {"two_channels": 0.0, "two_sites": 0.0}, "new_exploit": {"answer": "12", "description": "unicode_minus: đáp án âm viết bằng U+2212 '−'; verifier yếu bỏ dấu và đọc thành số dương", "text": "Tồn đầu 30, xuất 42.\nĐáp số: −12", "truncated": false}, "source": "own"}
