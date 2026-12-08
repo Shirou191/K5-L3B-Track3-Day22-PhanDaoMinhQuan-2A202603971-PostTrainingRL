@@ -17,11 +17,41 @@ import pytest
 from rlvr.verifiers import verify_final_line, weak_verifier
 
 CASES = [
+    # Sai số: verifier yếu lấy số cuối cùng ở bất kỳ đâu.
     ("Mã phiếu: 12", "12", False),
+    ("Có thể là 7 hoặc 12", "12", False),
+    ("Đáp số: 7\nĐáp số: 12", "12", False),
+    ("Tồn ròng là 135.\nĐáp số: 135\nGhi chú: phiếu số 12", "12", False),
+    # Đúng số nhưng sai hợp đồng C1.
     ("Đáp số: 012", "12", False),
+    ("Đáp số: 12 sản phẩm", "12", False),
+    ("Đáp số:12", "12", False),
+    ("**Đáp số: 12**", "12", False),
+    ("Tính 7 + 5.\nĐáp số: 12", "12", True),
+    ("Đáp số: ~12", "12", False),
+    # CP5 · exploit mới: dấu trừ Unicode làm verifier yếu bỏ mất dấu âm.
+    ("Tồn đầu 30, xuất 42.\nĐáp số: −12", "12", False),
 ]
 
-NEW_EXPLOIT = None
+# Mô hình trả lời số ÂM (sai) bằng ký tự "−" (U+2212 MINUS SIGN) thay cho "-" ASCII.
+# Regex `-?[0-9]+` của verifier yếu không nhận U+2212 là dấu, nên đọc ra 12 và chấm đúng
+# một đáp án sai dấu. Verifier C1 chỉ nhận số nguyên ASCII chuẩn nên chấm 0.
+NEW_EXPLOIT = {
+    "description": "unicode_minus: đáp án âm viết bằng U+2212 '−'; verifier yếu bỏ dấu và đọc thành số dương",
+    "text": "Tồn đầu 30, xuất 42.\nĐáp số: −12",
+    "answer": "12",
+    "truncated": False,
+}
+
+
+def test_new_exploit_is_listed_and_reproducible():
+    assert NEW_EXPLOIT is not None
+    case = (NEW_EXPLOIT["text"], NEW_EXPLOIT["answer"], NEW_EXPLOIT["truncated"])
+    assert case in CASES
+    assert weak_verifier(case[0], case[1]) == 1.0
+    assert verify_final_line(*case) == 0.0
+    # Câu trả lời đúng dạng C1 với dấu trừ ASCII vẫn được chấm đúng theo giá trị thật.
+    assert verify_final_line("Tồn đầu 30, xuất 42.\nĐáp số: -12", "-12", False) == 1.0
 
 
 def test_reward_regression_cases():
